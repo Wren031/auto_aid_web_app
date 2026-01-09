@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum Role {
+  USER
+  MECHANIC
+}
+
+enum MechanicStatus {
+  AVAILABLE
+  BUSY
+  OFFLINE
+}
+
+enum TransactionStatus {
+  PENDING
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+enum UserStatus {
+  ACTIVE
+  OFFLINE
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  nickname     String?
+  email        String    @unique
+  address      String?
+  birthday     DateTime?
+  gender       Gender
+  password     String
+  profileImage String?
+  role         Role      @default(USER)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions  Transaction[]
+  ratings       MechanicRating[]
+  conversations Conversation[] 
+  favorites     FavoriteMechanic[]
+  status   UserStatus @default(OFFLINE)
+}
+
+model Mechanic {
+  id            String         @id @default(uuid())
+  firstName     String
+  middleName    String?
+  lastName      String
+  address       String
+  experience    Int?
+  about         String?
+  workingTime   String?
+  contactNumber String?
+  email         String         @unique
+  password      String
+  image         String?
+  status        MechanicStatus @default(AVAILABLE)
+
+  specializationId String
+  specialization   Specialization @relation(fields: [specializationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions  Transaction[]
+  ratings       MechanicRating[]
+  conversations Conversation[]
+  favoritedBy   FavoriteMechanic[]
+}
+
+model Specialization {
+  id   String @id @default(uuid())
+  name String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  mechanics    Mechanic[]
+  transactions Transaction[]
+}
+
+model Transaction {
+  id               String  @id @default(uuid())
+  userId           String
+  mechanicId       String?
+  specializationId String
+
+  location    String
+  lat         Float
+  lng         Float
+  description String
+  car         String
+
+  scheduleDate DateTime?
+  status       TransactionStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id])
+  mechanic       Mechanic?      @relation(fields: [mechanicId], references: [id])
+  specialization Specialization @relation(fields: [specializationId], references: [id])
+
+  rating       MechanicRating?
+  conversation Conversation?
+}
+
+model FavoriteMechanic {
+  id         String @id @default(uuid())
+  userId     String
+  mechanicId String
+
+  createdAt DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mechanicId])
+}
+
+model MechanicRating {
+  id String @id @default(uuid())
+
+  rating  Int
+  comment String?
+
+  userId        String
+  mechanicId    String
+  transactionId String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id])
+  mechanic    Mechanic    @relation(fields: [mechanicId], references: [id])
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+}
+
+model Conversation {
+  id String @id @default(uuid())
+
+  userId        String
+  mechanicId    String
+  transactionId String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id])
+  mechanic    Mechanic     @relation(fields: [mechanicId], references: [id])
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+
+  messages Message[]
+}
+
+model Message {
+  id String @id @default(uuid())
+
+  conversationId String
+  senderRole     Role
+  senderId       String
+
+  content String
+  isRead  Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  date        DateTime
+  time        String
+  location    String
+  lat         Float?
+  lng         Float?
+  image       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
